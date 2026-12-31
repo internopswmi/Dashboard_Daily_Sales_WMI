@@ -964,11 +964,22 @@
         currentUser = null;
       }
 
+      function setDefault6Months(force = false) {
+        const today = new Date();
+        const past = new Date(today.getFullYear(), today.getMonth() - 6, today.getDate());
+        const fmtD = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+        if (force || !$("fromDate").value) $("fromDate").value = fmtD(past);
+        if (force || !$("toDate").value) $("toDate").value = fmtD(today);
+      }
+
       async function apiGet(username, password) {
         if (!API_URL || API_URL.includes("MASUKKAN_WEB_APP_URL")) {
           throw new Error("API_URL belum diisi! Masukkan Web App URL dari Google Apps Script di dalam kode HTML.");
         }
-        const url = `${API_URL}?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`;
+        setDefault6Months(false);
+        const from = $("fromDate").value || "";
+        const to = $("toDate").value || "";
+        const url = `${API_URL}?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
         const res = await fetch(url);
         const json = await res.json();
         if (!json.ok) throw new Error(json.error || "Gagal memuat data.");
@@ -1535,7 +1546,7 @@
         }),
       );
       $("resetFilters").onclick = () => {
-        ["fromDate", "toDate"].forEach((id) => ($(id).value = ""));
+        setDefault6Months(true);
         if (!currentUser || currentUser.role === "super_admin") {
           $("filterBrand").value = "";
           $("filterStore").value = "";
