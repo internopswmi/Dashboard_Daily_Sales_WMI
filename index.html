@@ -1,0 +1,2356 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WMI Daily Sales Monitoring Dashboard (Live Connected)</title>
+    <style>
+      :root {
+        --navy: #221fa6;
+        --orange: #f9951f;
+        --ink: #202235;
+        --muted: #74778a;
+        --line: #e7e8ef;
+        --bg: #f5f6fa;
+        --white: #fff;
+        --green: #16865b;
+        --red: #c33d48;
+        --amber: #b8750b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        font-family:
+          Inter,
+          Segoe UI,
+          Arial,
+          sans-serif;
+        color: var(--ink);
+      }
+      header {
+        background: var(--navy);
+        color: #fff;
+        padding: 26px max(20px, calc((100vw - 1200px) / 2));
+        border-bottom: 5px solid var(--orange);
+      }
+      header .eyebrow {
+        font-size: 11px;
+        letter-spacing: 1.8px;
+        color: #d9d8ff;
+        font-weight: 700;
+      }
+      h1 {
+        margin: 8px 0 4px;
+        font-size: clamp(24px, 4vw, 36px);
+      }
+      header p {
+        margin: 0;
+        color: #e6e5ff;
+        font-size: 13px;
+      }
+      main {
+        max-width: 1200px;
+        margin: 24px auto;
+        padding: 0 18px 50px;
+      }
+      .toolbar {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: end;
+        margin-bottom: 18px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 145px;
+        flex: 1;
+      }
+      label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #55596d;
+      }
+      input,
+      select {
+        width: 100%;
+        padding: 10px 11px;
+        border: 1px solid #d9dbe5;
+        border-radius: 9px;
+        background: #fff;
+        color: var(--ink);
+        font: inherit;
+        min-height: 40px;
+      }
+      input:disabled,
+      select:disabled {
+        background: #f0f1f6;
+        color: #55596d;
+        cursor: not-allowed;
+      }
+      button {
+        border: 0;
+        border-radius: 9px;
+        padding: 10px 14px;
+        background: var(--navy);
+        color: white;
+        font-weight: 700;
+        cursor: pointer;
+        min-height: 40px;
+      }
+      button:hover {
+        filter: brightness(1.08);
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      button.secondary {
+        background: #ececff;
+        color: var(--navy);
+      }
+      button.orange {
+        background: var(--orange);
+        color: #251900;
+      }
+      button.danger {
+        background: #fff0f0;
+        color: var(--red);
+        border: 1px solid #f1caca;
+      }
+      button.small {
+        padding: 6px 9px;
+        min-height: 30px;
+        font-size: 12px;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 16px 0;
+      }
+      .tab {
+        background: #e9eaf3;
+        color: #55596d;
+      }
+      .tab.active {
+        background: var(--navy);
+        color: #fff;
+      }
+      .panel {
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px;
+        margin: 14px 0;
+        box-shadow: 0 2px 10px #20204008;
+      }
+      .panel h2 {
+        font-size: 17px;
+        margin: 0 0 14px;
+      }
+      .sub {
+        font-size: 12px;
+        color: var(--muted);
+        margin: -7px 0 14px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .kpi {
+        background: #f7f7fc;
+        border-radius: 12px;
+        padding: 15px;
+        min-width: 0;
+      }
+      .kpi .label {
+        font-size: 11px;
+        color: var(--muted);
+        font-weight: 700;
+      }
+      .kpi .value {
+        font-size: clamp(18px, 2.5vw, 25px);
+        font-weight: 800;
+        margin-top: 7px;
+        overflow-wrap: anywhere;
+      }
+      .kpi .hint {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .progress {
+        height: 10px;
+        border-radius: 20px;
+        background: #eeeef5;
+        overflow: hidden;
+        margin-top: 8px;
+      }
+      .progress > span {
+        display: block;
+        height: 100%;
+        background: var(--orange);
+        width: 0;
+      }
+      .formgrid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+      }
+      .notice {
+        padding: 11px 13px;
+        border-radius: 9px;
+        background: #fff8e9;
+        color: #77500b;
+        font-size: 12px;
+        line-height: 1.5;
+        margin: 12px 0;
+      }
+      .success {
+        background: #eaf7f0;
+        color: #17623f;
+      }
+      .error {
+        background: #fff0f0;
+        color: #a42c37;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        min-width: 720px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 11px 9px;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+      th {
+        font-size: 11px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        background: #fafaff;
+      }
+      td.num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .tablewrap {
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 800;
+        background: #f0f0f8;
+        color: #555;
+      }
+      .good {
+        background: #e6f6ed;
+        color: var(--green);
+      }
+      .warn {
+        background: #fff4df;
+        color: var(--amber);
+      }
+      .bad {
+        background: #ffebed;
+        color: var(--red);
+      }
+      .empty {
+        text-align: center;
+        padding: 28px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .hidden {
+        display: none !important;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .chartrow {
+        display: grid;
+        grid-template-columns: 115px 1fr 90px;
+        gap: 10px;
+        align-items: center;
+        margin: 11px 0;
+        font-size: 12px;
+      }
+      .bar {
+        height: 11px;
+        background: #eeeef5;
+        border-radius: 20px;
+        overflow: hidden;
+      }
+      .bar span {
+        display: block;
+        height: 100%;
+        background: var(--navy);
+      }
+      footer {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 18px 30px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      @media (max-width: 800px) {
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .formgrid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .two {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 480px) {
+        main {
+          padding: 0 12px 35px;
+        }
+        .panel {
+          padding: 14px;
+        }
+        .formgrid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .toolbar .field {
+          min-width: 120px;
+        }
+        .grid {
+          gap: 8px;
+        }
+        .kpi {
+          padding: 11px;
+        }
+      }
+
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: #17172b88;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        z-index: 1000;
+      }
+      .modal-backdrop.show {
+        display: flex;
+      }
+      .modal {
+        background: #fff;
+        border-radius: 15px;
+        padding: 20px;
+        width: min(760px, 100%);
+        max-height: 90vh;
+        overflow: auto;
+        box-shadow: 0 20px 70px #0003;
+      }
+      .modal h2 {
+        margin: 0 0 14px;
+      }
+      .comparison-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .compare-card {
+        background: #f7f7fc;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        padding: 13px;
+        min-width: 0;
+      }
+      .compare-card .period {
+        font-size: 11px;
+        color: var(--muted);
+        font-weight: 700;
+      }
+      .compare-card .amount {
+        font-weight: 800;
+        font-size: 19px;
+        margin: 7px 0;
+      }
+      .compare-card .change {
+        font-size: 12px;
+        font-weight: 800;
+      }
+      .trend-summary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .trend-box {
+        background: #f7f7fc;
+        border-radius: 11px;
+        padding: 14px;
+      }
+      .trend-box b {
+        display: block;
+        font-size: 19px;
+        margin-top: 6px;
+      }
+      .forecast-table {
+        max-height: 420px;
+        overflow: auto;
+      }
+      .forecast-table table {
+        min-width: 560px;
+      }
+      .mode-note {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 8px;
+        line-height: 1.5;
+      }
+      @media (max-width: 800px) {
+        .comparison-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .trend-summary {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 480px) {
+        .comparison-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .trend-summary {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="eyebrow">PT WARNA MODERN INDONESIA · LIVE CONNECTED MANAGEMENT TOOL</div>
+      <h1>Daily Sales Monitoring Dashboard</h1>
+      <p>Multi-brand · Multi-store · Google Sheets Real-Time Sync · Role-Based Access</p>
+    </header>
+    <main>
+      <section class="panel" id="authPanel">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+          <div>
+            <h2 style="margin: 0 0 4px">Login akses dashboard</h2>
+            <p class="sub" id="authStatus" style="margin: 0">Belum login. Masukkan username dan PIN/password untuk memuat data live dari Google Sheets.</p>
+          </div>
+          <div id="sessionActions" class="actions hidden" style="margin-top: 0">
+            <button type="button" class="secondary small" id="syncBtn">Sync data terbaru</button>
+            <button type="button" class="danger small" id="logoutBtn">Logout</button>
+          </div>
+        </div>
+        <div class="formgrid" id="loginForm" style="grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px">
+          <div class="field"><label>USERNAME</label><input type="text" id="loginUser" placeholder="contoh: superadmin atau admin_brodo_bekasi" /></div>
+          <div class="field"><label>PIN / PASSWORD</label><input type="password" id="loginPass" placeholder="Masukkan PIN/password" /></div>
+          <div class="field" style="justify-content: flex-end"><button type="button" id="loginBtn">Login &amp; muat data</button></div>
+        </div>
+        <div id="loginMessage" aria-live="polite"></div>
+      </section>
+
+      <div id="dashboardContent" class="hidden">
+        <div class="toolbar">
+          <div class="field">
+            <label>FILTER BRAND</label
+            ><select id="filterBrand">
+              <option value="">All brands</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>FILTER STORE</label
+            ><select id="filterStore">
+              <option value="">All stores</option>
+            </select>
+          </div>
+          <div class="field"><label>FROM DATE</label><input type="date" id="fromDate" /></div>
+          <div class="field"><label>TO DATE</label><input type="date" id="toDate" /></div>
+          <button class="secondary" id="resetFilters">Reset filters</button>
+        </div>
+
+        <section class="panel">
+          <h2>Management overview</h2>
+          <div class="grid">
+            <div class="kpi">
+              <div class="label">ACTUAL SALES</div>
+              <div class="value" id="kSales">Rp 0</div>
+              <div class="hint">Sales in selected period</div>
+            </div>
+            <div class="kpi">
+              <div class="label">SALES TARGET</div>
+              <div class="value" id="kTarget">Rp 0</div>
+              <div class="hint">Target in selected period</div>
+            </div>
+            <div class="kpi">
+              <div class="label">ACHIEVEMENT</div>
+              <div class="value" id="kAchievement">0.0%</div>
+              <div class="progress"><span id="achievementBar" style="width: 0%"></span></div>
+            </div>
+            <div class="kpi">
+              <div class="label">SALES GAP</div>
+              <div class="value" id="kGap">Rp 0</div>
+              <div class="hint">Target less actual sales</div>
+            </div>
+          </div>
+          <div class="grid" style="margin-top: 12px">
+            <div class="kpi">
+              <div class="label">TRANSACTIONS</div>
+              <div class="value" id="kTrx">0</div>
+            </div>
+            <div class="kpi">
+              <div class="label">TRAFFIC</div>
+              <div class="value" id="kTraffic">0</div>
+            </div>
+            <div class="kpi">
+              <div class="label">CONVERSION</div>
+              <div class="value" id="kConversion">0.0%</div>
+            </div>
+            <div class="kpi">
+              <div class="label">ATV</div>
+              <div class="value" id="kAtv">Rp 0</div>
+            </div>
+            <div class="kpi">
+              <div class="label">IPB</div>
+              <div class="value" id="kIpb">0.00</div>
+            </div>
+            <div class="kpi">
+              <div class="label">UNITS SOLD</div>
+              <div class="value" id="kUnits">0</div>
+            </div>
+            <div class="kpi">
+              <div class="label">STOCK-OUT SKUs</div>
+              <div class="value" id="kStockout">0</div>
+            </div>
+            <div class="kpi">
+              <div class="label">COMPLAINTS</div>
+              <div class="value" id="kComplaints">0</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="comparisonPanel">
+          <h2>Sales comparison · YoY / MoM / WoW / QoQ</h2>
+          <p class="sub">Perbandingan menggunakan periode berjalan sampai tanggal acuan terakhir, dibandingkan periode sebelumnya dengan durasi yang setara.</p>
+          <div class="comparison-grid">
+            <div class="compare-card">
+              <div class="period">YEAR-OVER-YEAR (YTD)</div>
+              <div class="amount" id="cmpYoY">—</div>
+              <div class="change" id="cmpYoYChange">Belum ada data</div>
+            </div>
+            <div class="compare-card">
+              <div class="period">MONTH-OVER-MONTH (MTD)</div>
+              <div class="amount" id="cmpMoM">—</div>
+              <div class="change" id="cmpMoMChange">Belum ada data</div>
+            </div>
+            <div class="compare-card">
+              <div class="period">WEEK-OVER-WEEK (WTD)</div>
+              <div class="amount" id="cmpWoW">—</div>
+              <div class="change" id="cmpWoWChange">Belum ada data</div>
+            </div>
+            <div class="compare-card">
+              <div class="period">QUARTER-OVER-QUARTER (QTD)</div>
+              <div class="amount" id="cmpQoQ">—</div>
+              <div class="change" id="cmpQoQChange">Belum ada data</div>
+            </div>
+          </div>
+          <div class="mode-note" id="comparisonNote"></div>
+        </section>
+
+        <div class="tabs">
+          <button class="tab active" data-tab="entry">Daily input</button>
+          <button class="tab" data-tab="master">Brand &amp; store setup</button>
+          <button class="tab" data-tab="records">Sales records</button>
+          <button class="tab" data-tab="analysis">Analysis</button>
+          <button class="tab" data-tab="data">Import / Export</button>
+          <button class="tab" data-tab="perf">Sales Performance</button>
+        </div>
+
+        <section id="tab-entry" class="panel">
+          <h2>Daily input lost sales</h2>
+          <p class="sub">Input permintaan pelanggan yang tidak terpenuhi. Brand &amp; store otomatis terkunci sesuai akun toko (tim store: hanya input, tidak dapat edit/hapus).</p>
+          <div class="formgrid">
+            <div class="field"><label>TANGGAL *</label><input type="date" id="lsDate" /></div>
+            <div class="field"><label>WAKTU (JAM) *</label><input type="time" id="lsTime" /></div>
+            <div class="field">
+              <label>BRAND *</label
+              ><select id="lsBrand"></select>
+            </div>
+            <div class="field">
+              <label>STORE *</label
+              ><select id="lsStore"></select>
+            </div>
+            <div class="field"><label>PRODUK / PERMINTAAN *</label><input type="text" id="lsProduct" placeholder="cth: Baju biru" /></div>
+            <div class="field"><label>KATEGORI</label><input type="text" id="lsCategory" placeholder="cth: Top" /></div>
+            <div class="field"><label>SIZE</label><input type="text" id="lsSize" placeholder="cth: M / S / All Size" /></div>
+            <div class="field"><label>UNIT PRICE (Rp) *</label><input type="number" min="0" id="lsUnitPrice" placeholder="100000" /></div>
+            <div class="field"><label>JUMLAH PERMINTAAN (QTY) *</label><input type="number" min="1" id="lsQty" value="1" /></div>
+            <div class="field"><label>TOTAL LOST SALES (OTOMATIS)</label><input type="text" id="lsTotalPreview" value="Rp 0" disabled /></div>
+          </div>
+          <div class="actions">
+            <button id="saveLostSales">Save lost sales</button>
+            <button class="secondary" id="clearLostSales">Clear form</button>
+          </div>
+          <div id="lsMessage" aria-live="polite"></div>
+
+          <!-- Output: Top Lost Sales Product dipecah per Brand & Store -->
+          <div style="margin-top: 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px">
+            <div>
+              <h2 style="margin: 0">Top Lost Sales Product (per Brand &amp; Store)</h2>
+              <p class="sub" style="margin: 4px 0 0">Mengikuti filter Brand, Store, dan Tanggal di bagian atas dashboard.</p>
+            </div>
+            <div class="actions" style="margin-top: 0">
+              <button type="button" class="small secondary" id="sortLsQty">Urutkan by Qty</button>
+              <button type="button" class="small orange" id="sortLsValue">Urutkan by Value (Rp)</button>
+            </div>
+          </div>
+
+          <div class="tablewrap" style="margin-top: 12px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Tanggal</th>
+                  <th>Waktu</th>
+                  <th>Brand</th>
+                  <th>Store</th>
+                  <th>Produk / Permintaan</th>
+                  <th>Kategori</th>
+                  <th>Size</th>
+                  <th>Unit Price (Rp)</th>
+                  <th>Total Qty</th>
+                  <th>Total Lost Sales (Rp)</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="topLostSalesBody"></tbody>
+            </table>
+          </div>
+          <div id="topLostSalesEmpty" class="empty hidden">Belum ada data lost sales pada filter ini.</div>
+
+          <!-- Import CSV Lost Sales (khusus Super Admin) -->
+          <div id="lsCsvSection" class="panel hidden" style="margin-top: 20px; background: #fafaff">
+            <h3 style="margin: 0 0 8px; font-size: 15px">Import CSV Lost Sales (Super Admin)</h3>
+            <p class="sub" style="margin: 0 0 12px">Header wajib CSV: <b>date, time, brand, store, product, category, size, unit_price, qty</b></p>
+            <div class="actions">
+              <input type="file" id="lsCsvFile" accept=".csv,text/csv" style="max-width: 300px" />
+              <button type="button" id="importLsCsv">Import CSV Lost Sales</button>
+              <button type="button" class="secondary" id="downloadLsTemplate">Download Data Lost Sales (CSV)</button>
+            </div>
+            <div id="lsImportMsg" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <section id="tab-master" class="panel hidden">
+          <h2>Brand &amp; store setup (Super Admin)</h2>
+          <p class="sub">Tambahkan brand atau toko baru langsung ke sheet <b>masters</b> di Google Sheets.</p>
+          <div class="two">
+            <div>
+              <h3 style="font-size: 14px">Add new brand</h3>
+              <div class="field"><label>BRAND NAME</label><input id="newBrand" placeholder="e.g. Brand name" /></div>
+              <div class="actions"><button id="addBrand">+ Add brand</button></div>
+              <div id="brandList" style="margin-top: 14px"></div>
+            </div>
+            <div>
+              <h3 style="font-size: 14px">Add new store</h3>
+              <div class="field">
+                <label>SELECT BRAND</label
+                ><select id="newStoreBrand"></select>
+              </div>
+              <div class="field" style="margin-top: 10px"><label>STORE NAME</label><input id="newStore" placeholder="e.g. Heylocal Bintaro Xchange" /></div>
+              <div class="actions"><button id="addStore">+ Add store</button></div>
+              <div id="storeList" style="margin-top: 14px"></div>
+            </div>
+          </div>
+          <div id="masterMessage" aria-live="polite"></div>
+        </section>
+
+        <section id="tab-records" class="panel hidden">
+          <h2>Sales records</h2>
+          <p class="sub">Data mengikuti filter brand, store, dan tanggal di bagian atas dashboard (dan otomatis dibatasi sesuai hak akses akun).</p>
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Brand</th>
+                  <th>Store</th>
+                  <th>Target</th>
+                  <th>Sales</th>
+                  <th>Achv.</th>
+                  <th>Traffic</th>
+                  <th>Trx</th>
+                  <th>ATV</th>
+                  <th>IPB</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="recordBody"></tbody>
+            </table>
+          </div>
+          <div id="recordEmpty" class="empty hidden">Belum ada data. Tambahkan melalui Daily input atau import CSV.</div>
+        </section>
+
+        <section id="tab-analysis" class="panel hidden">
+          <h2>Brand performance</h2>
+          <div id="brandAnalysis"></div>
+          <h2 style="margin-top: 24px">Store performance ranking</h2>
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Brand</th>
+                  <th>Store</th>
+                  <th>Actual sales</th>
+                  <th>Target</th>
+                  <th>Achievement</th>
+                </tr>
+              </thead>
+              <tbody id="rankingBody"></tbody>
+            </table>
+          </div>
+          <div id="analysisEmpty" class="empty hidden">Analysis akan tampil setelah data tersedia.</div>
+
+          <section class="panel" style="margin-top: 18px">
+            <h2>Sales trend analysis</h2>
+            <p class="sub">Analisis arah penjualan berdasarkan 30 hari kalender terakhir pada filter brand/store yang dipilih.</p>
+            <div class="trend-summary">
+              <div class="trend-box"><span class="label">TREND DIRECTION</span><b id="trendDirection">—</b></div>
+              <div class="trend-box"><span class="label">CHANGE VS PREVIOUS 7 DAYS</span><b id="trendChange">—</b></div>
+              <div class="trend-box"><span class="label">LATEST 7-DAY SALES</span><b id="trendLatest">—</b></div>
+            </div>
+            <div id="trendNarrative" class="notice">Belum ada data untuk analisis.</div>
+          </section>
+          <section class="panel" style="margin-top: 18px">
+            <h2>12-month sales projection</h2>
+            <p class="sub">Proyeksi bulanan 12 bulan ke depan berdasarkan tren historis bulanan yang tersedia.</p>
+            <div class="grid" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
+              <div class="kpi">
+                <div class="label">PROJECTED NEXT 12 MONTHS</div>
+                <div class="value" id="forecastTotal">—</div>
+              </div>
+              <div class="kpi">
+                <div class="label">AVERAGE MONTHLY PROJECTION</div>
+                <div class="value" id="forecastAverage">—</div>
+              </div>
+              <div class="kpi">
+                <div class="label">FORECAST BASIS</div>
+                <div class="value" id="forecastBasis" style="font-size: 16px">—</div>
+              </div>
+            </div>
+            <div id="forecastBars" style="margin-top: 16px"></div>
+            <div class="tablewrap forecast-table" style="margin-top: 14px">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Projected sales</th>
+                    <th>Method</th>
+                  </tr>
+                </thead>
+                <tbody id="forecastBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section id="tab-data" class="panel hidden">
+          <h2>Import / export data</h2>
+          <p class="sub">Export data dari database live atau import CSV langsung ke Google Sheets (sesuai hak akses toko masing-masing).</p>
+          <div class="actions">
+            <button id="downloadTemplate" class="secondary">Download CSV template</button><button id="exportCsv" class="secondary">Export filtered records</button
+            ><button id="exportAll" class="secondary">Export all accessible records</button><button id="backupJson" class="orange">Backup JSON</button>
+          </div>
+          <div class="field" style="margin-top: 18px"><label>IMPORT CSV FILE TO GOOGLE SHEETS</label><input type="file" id="csvFile" accept=".csv,text/csv" /></div>
+          <div class="field" style="margin-top: 12px">
+            <label>IMPORT MODE</label
+            ><select id="importMode">
+              <option value="append">Append only (skip duplicate records)</option>
+              <option value="upsert" selected>Update existing + append new (recommended)</option>
+            </select>
+          </div>
+          <div class="actions"><button id="importCsv">Import CSV to Google Sheets</button></div>
+          <div id="importMessage" aria-live="polite"></div>
+          <div class="notice"><b>CSV columns:</b> date, brand, store, target, sales, traffic, transactions, units, stockout_skus, complaints, readiness, notes. Format tanggal: YYYY-MM-DD.</div>
+        </section>
+
+        <section id="tab-perf" class="panel hidden">
+          <h2>Sales Performance · Top 100 Product &amp; Top Category</h2>
+          <p class="sub">Mengikuti filter Brand, Store, dan Tanggal di bagian atas dashboard. Data diambil dari rekap ringkas (sp_summary).</p>
+
+          <!-- Khusus Super Admin: Import CSV Sales Performance -->
+          <div id="spAdminPanel" class="panel hidden" style="margin-top: 12px; background: #fafaff">
+            <h3 style="margin: 0 0 8px; font-size: 15px">Import CSV Sales Performance (Super Admin)</h3>
+            <p class="sub" style="margin: 0 0 12px">
+              Header wajib: <b>Tanggal, Brand Toko, Nama Toko, SKU, Nama Produk, Size, Kategori, Qty, Harga Satuan, Gross Sales, Diskon (Rp), Net Sales, Nama Sales, Metode Bayar, Nama Customer, Status / Retur</b>
+            </p>
+            <div class="actions">
+              <input type="file" id="spCsvFile" accept=".csv,text/csv" style="max-width: 300px" />
+              <button type="button" id="importSpCsv">Import CSV Sales Performance</button>
+            </div>
+            <div id="spImportStatus" aria-live="polite"></div>
+          </div>
+
+          <!-- 1. Grafik Pie Chart Top Category -->
+          <div style="margin-top: 20px">
+            <h3 style="font-size: 15px; margin: 0 0 10px">Grafik Top Category (Pie Chart)</h3>
+            <div id="spChartContainer" style="display: flex; flex-wrap: wrap; gap: 24px; align-items: center; padding: 12px 0"></div>
+          </div>
+
+          <!-- 2. Tabel Top 100 Product (tanpa Tanggal, No. Trx, Customer) + Pagination 10 data -->
+          <div style="margin-top: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px">
+            <h3 style="margin: 0; font-size: 15px">Top 100 Product</h3>
+            <div class="actions" style="margin-top: 0">
+              <button type="button" class="small secondary" id="spSortQty">Urutkan by Qty</button>
+              <button type="button" class="small orange" id="spSortVal">Urutkan by Value (Rp)</button>
+              <button type="button" class="small" id="downloadSpTop100">Download Top 100 (CSV)</button>
+            </div>
+          </div>
+          <div class="tablewrap" style="margin-top: 10px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Brand</th>
+                  <th>Store</th>
+                  <th>SKU</th>
+                  <th>Nama Produk</th>
+                  <th>Kategori</th>
+                  <th>Total Qty</th>
+                  <th>Total Revenue (Net Sales)</th>
+                </tr>
+              </thead>
+              <tbody id="spTopProductBody"></tbody>
+            </table>
+          </div>
+          <div id="spProductEmpty" class="empty hidden">Belum ada data Sales Performance pada filter ini.</div>
+          <div id="spProductPager" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--muted)">
+            <span id="spProductPageInfo"></span>
+            <div style="display: flex; gap: 8px">
+              <button type="button" class="small secondary" id="spProdPrev">← Previous</button>
+              <button type="button" class="small secondary" id="spProdNext">Next →</button>
+            </div>
+          </div>
+
+          <!-- 3. Tabel Detail Sales Performance (17 KOLOM LENGKAP) + Pagination 10 data -->
+          <div style="margin-top: 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px">
+            <div>
+              <h3 style="margin: 0 0 4px; font-size: 15px">Detail Sales Performance</h3>
+              <p class="sub" style="margin: 0">Seluruh baris transaksi lengkap sesuai filter, ditampilkan 10 data per halaman.</p>
+            </div>
+            <div class="actions" style="margin-top: 0">
+              <button type="button" class="small" id="downloadSpDetail">Download Detail (CSV)</button>
+            </div>
+          </div>
+          <div class="tablewrap" style="margin-top: 10px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Brand Toko</th>
+                  <th>Nama Toko</th>
+                  <th>No. Trx</th>
+                  <th>SKU</th>
+                  <th>Nama Produk</th>
+                  <th>Size</th>
+                  <th>Kategori</th>
+                  <th>Qty</th>
+                  <th>Harga Satuan</th>
+                  <th>Gross Sales</th>
+                  <th>Diskon (Rp)</th>
+                  <th>Net Sales</th>
+                  <th>Nama Sales</th>
+                  <th>Metode Bayar</th>
+                  <th>Nama Customer</th>
+                  <th>Status / Retur</th>
+                </tr>
+              </thead>
+              <tbody id="spDetailBody"></tbody>
+            </table>
+          </div>
+          <div id="spDetailEmpty" class="empty hidden">Belum ada detail transaksi pada filter ini.</div>
+          <div id="spDetailPager" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--muted)">
+            <span id="spDetailPageInfo"></span>
+            <div style="display: flex; gap: 8px">
+              <button type="button" class="small secondary" id="spDetailPrev">← Previous</button>
+              <button type="button" class="small secondary" id="spDetailNext">Next →</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer>WMI Daily Sales Monitoring Dashboard · Terhubung langsung ke Google Sheets via Google Apps Script.</footer>
+
+    <div class="modal-backdrop" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+      <div class="modal">
+        <h2 id="editTitle">Edit sales record</h2>
+        <p class="sub">Perubahan akan langsung disimpan ke Google Sheets setelah tombol Save changes ditekan.</p>
+        <input type="hidden" id="editId" />
+        <div class="formgrid">
+          <div class="field"><label>DATE *</label><input type="date" id="editDate" /></div>
+          <div class="field"><label>BRAND *</label><input type="text" id="editBrand" /></div>
+          <div class="field"><label>STORE *</label><input type="text" id="editStore" /></div>
+          <div class="field"><label>DAILY TARGET (Rp) *</label><input type="number" min="0" id="editTarget" /></div>
+          <div class="field"><label>ACTUAL SALES (Rp) *</label><input type="number" min="0" id="editSales" /></div>
+          <div class="field"><label>STORE TRAFFIC</label><input type="number" min="0" id="editTraffic" /></div>
+          <div class="field"><label>TRANSACTIONS</label><input type="number" min="0" id="editTransactions" /></div>
+          <div class="field"><label>UNITS SOLD</label><input type="number" min="0" id="editUnits" /></div>
+          <div class="field"><label>STOCK-OUT SKUs</label><input type="number" min="0" id="editStockout" /></div>
+          <div class="field"><label>CUSTOMER COMPLAINTS</label><input type="number" min="0" id="editComplaints" /></div>
+          <div class="field"><label>STORE READINESS (%)</label><input type="number" min="0" max="100" id="editReadiness" /></div>
+          <div class="field"><label>NOTES</label><input type="text" id="editNotes" /></div>
+        </div>
+        <div class="actions"><button id="saveEdit">Save changes</button><button class="secondary" id="cancelEdit">Cancel</button></div>
+        <div id="editMessage" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <script>
+      // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT KAMU
+      const API_URL = "https://script.google.com/macros/s/AKfycbwJjSQ1pPpPDkwjTs3fwdVXeU5j9ReinIXaQmOPGTTxl6r71FH7kKjZ5_1lq6-EH8g/exec";
+      const SESSION_KEY = "wmi_sales_live_session_v1";
+
+      let currentUser = null;
+      let db = { brands: [], stores: [], records: [] };
+
+      const $ = (id) => document.getElementById(id);
+      const num = (id) => Number($(id).value || 0);
+      const fmt = (n) => "Rp " + Math.round(n || 0).toLocaleString("id-ID");
+      const int = (n) => (n || 0).toLocaleString("id-ID");
+      function escapeHtml(s) {
+        return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+      }
+      function message(id, text, type = "success") {
+        const el = $(id);
+        el.className = "notice " + (type === "error" ? "error" : "success");
+        el.textContent = text;
+      }
+
+      function saveSession(user, password) {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ username: user.username, password, user }));
+      }
+      function getSession() {
+        try {
+          return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+        } catch (e) {
+          return null;
+        }
+      }
+      function clearSession() {
+        sessionStorage.removeItem(SESSION_KEY);
+        currentUser = null;
+      }
+
+      async function apiGet(username, password) {
+        if (!API_URL || API_URL.includes("MASUKKAN_WEB_APP_URL")) {
+          throw new Error("API_URL belum diisi! Masukkan Web App URL dari Google Apps Script di dalam kode HTML.");
+        }
+        const url = `${API_URL}?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`;
+        const res = await fetch(url);
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || "Gagal memuat data.");
+        return json;
+      }
+
+      async function apiPost(payload) {
+        const sess = getSession();
+        if (!sess) throw new Error("Sesi login tidak ditemukan. Silakan login ulang.");
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ username: sess.username, password: sess.password, ...payload }),
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || "Operasi gagal.");
+        return json;
+      }
+
+      function applyRolePermissions() {
+        const loggedIn = Boolean(currentUser);
+        $("dashboardContent").classList.toggle("hidden", !loggedIn);
+        $("loginForm").classList.toggle("hidden", loggedIn);
+        $("sessionActions").classList.toggle("hidden", !loggedIn);
+
+        if (!loggedIn) {
+          $("authStatus").textContent = "Belum login. Masukkan username dan PIN/password untuk memuat data live dari Google Sheets.";
+          return;
+        }
+
+        const isStoreAdmin = currentUser.role === "store_admin";
+        const masterTabBtn = document.querySelector('.tab[data-tab="master"]');
+        if (masterTabBtn) masterTabBtn.classList.toggle("hidden", isStoreAdmin);
+
+        if (isStoreAdmin) {
+          $("authStatus").textContent = `Login sebagai ${currentUser.username} · Admin Toko: ${currentUser.store} (${currentUser.brand})`;
+        } else {
+          $("authStatus").textContent = `Login sebagai ${currentUser.username} · Super Admin (Akses Semua Brand & Toko)`;
+        }
+      }
+
+      function enforceStoreLocks() {
+        if (!currentUser) return;
+        const isStoreAdmin = currentUser.role === "store_admin";
+        $("filterBrand").disabled = isStoreAdmin;
+        $("filterStore").disabled = isStoreAdmin;
+        $("editBrand").disabled = isStoreAdmin;
+        $("editStore").disabled = isStoreAdmin;
+
+        if (isStoreAdmin) {
+          if (currentUser.brand) {
+            $("filterBrand").value = currentUser.brand;
+          }
+          if (currentUser.store) {
+            $("filterStore").value = currentUser.store;
+          }
+        }
+      }
+
+      async function handleLogin(username, password) {
+        message("loginMessage", "Menghubungkan ke Google Sheets...", "success");
+        const res = await apiGet(username, password);
+        currentUser = res.user;
+        db = res.data;
+        saveSession(currentUser, password);
+        applyRolePermissions();
+        renderAll();
+        message("loginMessage", `Berhasil masuk sebagai ${currentUser.username}. Total ${db.records.length.toLocaleString("id-ID")} record dimuat.`, "success");
+      }
+
+      $("loginBtn").addEventListener("click", async () => {
+        try {
+          await handleLogin($("loginUser").value.trim(), $("loginPass").value);
+        } catch (err) {
+          message("loginMessage", err.message, "error");
+        }
+      });
+
+      $("loginPass").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") $("loginBtn").click();
+      });
+
+      $("syncBtn").addEventListener("click", async () => {
+        const sess = getSession();
+        if (!sess) return;
+        try {
+          message("loginMessage", "Menyinkronkan data terbaru dari Google Sheets...", "success");
+          const res = await apiGet(sess.username, sess.password);
+          currentUser = res.user;
+          db = res.data;
+          applyRolePermissions();
+          renderAll();
+          message("loginMessage", `Data berhasil disinkronkan (${db.records.length.toLocaleString("id-ID")} record).`, "success");
+        } catch (err) {
+          message("loginMessage", err.message, "error");
+        }
+      });
+
+      $("logoutBtn").addEventListener("click", () => {
+        clearSession();
+        db = { brands: [], stores: [], records: [] };
+        applyRolePermissions();
+        message("loginMessage", "Anda telah logout.", "success");
+      });
+
+      function normDateISO(val) {
+        const s = String(val || "").trim();
+        if (!s) return "";
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+        const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) {
+          return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+        }
+        return s.slice(0, 10);
+      }
+
+      function filteredRecords() {
+        const b = $("filterBrand").value,
+          s = $("filterStore").value,
+          from = $("fromDate").value,
+          to = $("toDate").value;
+        const norm = (v) =>
+          String(v || "")
+            .trim()
+            .toLowerCase();
+        return db.records.filter((r) => {
+          const rDate = normDateISO(r.date);
+          return (!b || norm(r.brand) === norm(b)) && (!s || norm(r.store) === norm(s)) && (!from || (rDate && rDate >= from)) && (!to || (rDate && rDate <= to));
+        });
+      }
+
+      function populateSelect(el, items, placeholder) {
+        const old = el.value;
+        el.innerHTML = (placeholder ? `<option value="">${placeholder}</option>` : "") + items.map((x) => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("");
+        if (items.includes(old)) el.value = old;
+      }
+
+      function renderMasters() {
+        populateSelect($("newStoreBrand"), db.brands);
+        populateSelect($("filterBrand"), db.brands, "All brands");
+        populateSelect($("filterStore"), [...new Set(db.stores.map((s) => s.name))].sort(), "All stores");
+
+        $("brandList").innerHTML = db.brands.length
+          ? db.brands
+              .map((b) => `<div style="padding:8px 0;border-bottom:1px solid var(--line);font-size:13px"><b>${escapeHtml(b)}</b> <span style="color:var(--muted)">· ${db.stores.filter((s) => s.brand === b).length} stores</span></div>`)
+              .join("")
+          : '<div class="empty">Belum ada brand.</div>';
+        $("storeList").innerHTML = db.stores.length
+          ? db.stores.map((s) => `<div style="padding:8px 0;border-bottom:1px solid var(--line);font-size:13px"><b>${escapeHtml(s.name)}</b><div style="color:var(--muted);font-size:11px">${escapeHtml(s.brand)}</div></div>`).join("")
+          : '<div class="empty">Belum ada store.</div>';
+        enforceStoreLocks();
+      }
+
+      function renderDashboard() {
+        const rs = filteredRecords();
+        const sum = (k) => rs.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+        const sales = sum("sales"),
+          target = sum("target"),
+          trx = sum("transactions"),
+          traffic = sum("traffic"),
+          units = sum("units"),
+          ach = target ? (sales / target) * 100 : 0;
+        $("kSales").textContent = fmt(sales);
+        $("kTarget").textContent = fmt(target);
+        $("kAchievement").textContent = ach.toFixed(1) + "%";
+        $("kGap").textContent = fmt(target - sales);
+        $("kTrx").textContent = int(trx);
+        $("kTraffic").textContent = int(traffic);
+        $("kConversion").textContent = (traffic ? (trx / traffic) * 100 : 0).toFixed(1) + "%";
+        $("kAtv").textContent = fmt(trx ? sales / trx : 0);
+        $("kIpb").textContent = (trx ? units / trx : 0).toFixed(2);
+        $("kUnits").textContent = int(units);
+        $("kStockout").textContent = int(sum("stockout_skus"));
+        $("kComplaints").textContent = int(sum("complaints"));
+        $("achievementBar").style.width = Math.min(100, ach) + "%";
+
+        const grouped = {};
+        rs.forEach((r) => {
+          const k = r.brand;
+          grouped[k] ??= { sales: 0, target: 0 };
+          grouped[k].sales += Number(r.sales) || 0;
+          grouped[k].target += Number(r.target) || 0;
+        });
+        $("brandAnalysis").innerHTML = Object.keys(grouped).length
+          ? Object.entries(grouped)
+              .sort((a, b) => b[1].sales - a[1].sales)
+              .map(([b, v]) => {
+                const p = v.target ? (v.sales / v.target) * 100 : 0;
+                return `<div class="chartrow"><b>${escapeHtml(b)}</b><div class="bar"><span style="width:${Math.min(100, p)}%"></span></div><span style="text-align:right">${p.toFixed(1)}%</span></div><div style="font-size:11px;color:var(--muted);margin:-5px 0 10px 125px">${fmt(v.sales)} / ${fmt(v.target)}</div>`;
+              })
+              .join("")
+          : '<div class="empty">Belum ada data brand.</div>';
+
+        const byStore = {};
+        rs.forEach((r) => {
+          const k = r.brand + "|||" + r.store;
+          byStore[k] ??= { brand: r.brand, store: r.store, sales: 0, target: 0 };
+          byStore[k].sales += Number(r.sales) || 0;
+          byStore[k].target += Number(r.target) || 0;
+        });
+        const rank = Object.values(byStore).sort((a, b) => (b.target ? b.sales / b.target : 0) - (a.target ? a.sales / a.target : 0));
+        $("rankingBody").innerHTML = rank
+          .map(
+            (r, i) =>
+              `<tr><td>${i + 1}</td><td>${escapeHtml(r.brand)}</td><td>${escapeHtml(r.store)}</td><td class="num">${fmt(r.sales)}</td><td class="num">${fmt(r.target)}</td><td class="num"><span class="badge ${r.target && r.sales / r.target >= 1 ? "good" : r.target && r.sales / r.target >= 0.8 ? "warn" : "bad"}">${(r.target ? (r.sales / r.target) * 100 : 0).toFixed(1)}%</span></td></tr>`,
+          )
+          .join("");
+        $("analysisEmpty").classList.toggle("hidden", rank.length > 0);
+
+        const sorted = [...rs].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        const displayRows = sorted.slice(0, 500);
+        const isSuperAdmin = currentUser && currentUser.role === "super_admin";
+        $("recordBody").innerHTML = displayRows
+          .map(
+            (r) => `<tr>
+              <td>${escapeHtml(r.date)}</td>
+              <td>${escapeHtml(r.brand)}</td>
+              <td>${escapeHtml(r.store)}</td>
+              <td class="num">${fmt(r.target)}</td>
+              <td class="num">${fmt(r.sales)}</td>
+              <td class="num">${(r.target ? (r.sales / r.target) * 100 : 0).toFixed(1)}%</td>
+              <td class="num">${int(r.traffic)}</td>
+              <td class="num">${int(r.transactions)}</td>
+              <td class="num">${fmt(r.transactions ? r.sales / r.transactions : 0)}</td>
+              <td class="num">${(r.transactions ? r.units / r.transactions : 0).toFixed(2)}</td>
+              <td>${isSuperAdmin ? `<button class="small secondary" data-edit="${escapeHtml(r.id)}">Edit</button> <button class="small danger" data-delete="${escapeHtml(r.id)}">Delete</button>` : `<span class="badge">View only</span>`}</td>
+            </tr>`,
+          )
+          .join("");
+        $("recordEmpty").classList.toggle("hidden", rs.length > 0);
+
+        document.querySelectorAll("[data-edit]").forEach((btn) => btn.addEventListener("click", () => openEdit(btn.dataset.edit)));
+        document.querySelectorAll("[data-delete]").forEach((btn) =>
+          btn.addEventListener("click", async () => {
+            if (!confirm("Hapus record ini dari Google Sheets?")) return;
+            try {
+              const res = await apiPost({ action: "delete_record", id: btn.dataset.delete });
+              db = res.data;
+              renderAll();
+            } catch (err) {
+              alert("Gagal menghapus: " + err.message);
+            }
+          }),
+        );
+      }
+
+      function parseISODate(s) {
+        const [y, m, d] = String(s).split("-").map(Number);
+        return new Date(y, m - 1, d);
+      }
+      function dateISO(d) {
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      }
+      function addDays(d, n) {
+        const x = new Date(d);
+        x.setDate(x.getDate() + n);
+        return x;
+      }
+      function sumSalesBetween(records, start, end) {
+        return records.reduce((a, r) => a + (r.date >= dateISO(start) && r.date <= dateISO(end) ? Number(r.sales) || 0 : 0), 0);
+      }
+      function pctChange(cur, prev) {
+        if (prev === 0) return cur === 0 ? 0 : null;
+        return ((cur - prev) / prev) * 100;
+      }
+      function showComparison(id, changeId, cur, prev, label) {
+        const change = pctChange(cur, prev);
+        $(id).textContent = fmt(cur);
+        const el = $(changeId);
+        if (change === null) {
+          el.textContent = "Tidak ada data periode pembanding";
+          el.style.color = "var(--muted)";
+        } else {
+          el.textContent = (change >= 0 ? "▲ " : "▼ ") + Math.abs(change).toFixed(1) + "% vs " + label;
+          el.style.color = change >= 0 ? "var(--green)" : "var(--red)";
+        }
+      }
+
+      function renderComparisons() {
+        const rs = db.records.filter((r) => (!$("filterBrand").value || r.brand === $("filterBrand").value) && (!$("filterStore").value || r.store === $("filterStore").value));
+        if (!rs.length) {
+          ["cmpYoY", "cmpMoM", "cmpWoW", "cmpQoQ"].forEach((id) => ($(id).textContent = "—"));
+          ["cmpYoYChange", "cmpMoMChange", "cmpWoWChange", "cmpQoQChange"].forEach((id) => ($(id).textContent = "Belum ada data"));
+          return;
+        }
+        const latest = rs
+          .map((r) => r.date)
+          .sort()
+          .at(-1);
+        const anchor = parseISODate($("toDate").value || latest);
+        const yearStart = new Date(anchor.getFullYear(), 0, 1);
+        const prevYearStart = new Date(anchor.getFullYear() - 1, 0, 1);
+        const prevYearEnd = new Date(anchor.getFullYear() - 1, anchor.getMonth(), anchor.getDate());
+        showComparison("cmpYoY", "cmpYoYChange", sumSalesBetween(rs, yearStart, anchor), sumSalesBetween(rs, prevYearStart, prevYearEnd), "YTD tahun lalu");
+
+        const monthStart = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+        const prevMonthStart = new Date(anchor.getFullYear(), anchor.getMonth() - 1, 1);
+        const elapsed = anchor.getDate();
+        const prevMonthEnd = addDays(prevMonthStart, Math.min(elapsed, new Date(prevMonthStart.getFullYear(), prevMonthStart.getMonth() + 1, 0).getDate()) - 1);
+        showComparison("cmpMoM", "cmpMoMChange", sumSalesBetween(rs, monthStart, anchor), sumSalesBetween(rs, prevMonthStart, prevMonthEnd), "MTD bulan lalu");
+
+        const weekStart = addDays(anchor, -((anchor.getDay() + 6) % 7));
+        const prevWeekStart = addDays(weekStart, -7);
+        const prevWeekEnd = addDays(prevWeekStart, (anchor - weekStart) / 86400000);
+        showComparison("cmpWoW", "cmpWoWChange", sumSalesBetween(rs, weekStart, anchor), sumSalesBetween(rs, prevWeekStart, prevWeekEnd), "WTD minggu lalu");
+
+        const q = Math.floor(anchor.getMonth() / 3);
+        const quarterStart = new Date(anchor.getFullYear(), q * 3, 1);
+        const prevQuarterStart = new Date(anchor.getFullYear(), q * 3 - 3, 1);
+        const daysQ = Math.floor((anchor - quarterStart) / 86400000);
+        const prevQuarterEnd = addDays(prevQuarterStart, daysQ);
+        showComparison("cmpQoQ", "cmpQoQChange", sumSalesBetween(rs, quarterStart, anchor), sumSalesBetween(rs, prevQuarterStart, prevQuarterEnd), "QTD kuartal lalu");
+        $("comparisonNote").textContent = "Tanggal acuan: " + dateISO(anchor) + ". YoY = year-to-date, MoM = month-to-date, WoW = week-to-date, QoQ = quarter-to-date.";
+      }
+
+      function recordsForAnalysis() {
+        return db.records.filter((r) => (!$("filterBrand").value || r.brand === $("filterBrand").value) && (!$("filterStore").value || r.store === $("filterStore").value));
+      }
+      function renderTrendAndForecast() {
+        const rs = recordsForAnalysis();
+        if (!rs.length) {
+          $("trendDirection").textContent = "—";
+          $("trendChange").textContent = "—";
+          $("trendLatest").textContent = "—";
+          $("trendNarrative").textContent = "Belum ada data untuk analisis.";
+          $("forecastTotal").textContent = "—";
+          $("forecastAverage").textContent = "—";
+          $("forecastBasis").textContent = "—";
+          $("forecastBars").innerHTML = "";
+          $("forecastBody").innerHTML = "";
+          return;
+        }
+        const latestDate = rs
+          .map((r) => r.date)
+          .sort()
+          .at(-1);
+        const end = parseISODate($("toDate").value || latestDate);
+        const daily = {};
+        rs.forEach((r) => {
+          daily[r.date] = (daily[r.date] || 0) + (Number(r.sales) || 0);
+        });
+        const sumDays = (start, finish) => {
+          let total = 0;
+          for (let d = new Date(start); d <= finish; d = addDays(d, 1)) total += daily[dateISO(d)] || 0;
+          return total;
+        };
+        const latest7Start = addDays(end, -6),
+          prev7Start = addDays(end, -13),
+          prev7End = addDays(end, -7);
+        const latest7 = sumDays(latest7Start, end),
+          prev7 = sumDays(prev7Start, prev7End),
+          chg = pctChange(latest7, prev7);
+        const trend = chg === null ? "Insufficient data" : chg > 3 ? "UPWARD" : chg < -3 ? "DOWNWARD" : "STABLE";
+        $("trendDirection").textContent = trend;
+        $("trendChange").textContent = chg === null ? "N/A" : (chg >= 0 ? "+" : "") + chg.toFixed(1) + "%";
+        $("trendLatest").textContent = fmt(latest7);
+        const last30 = sumDays(addDays(end, -29), end);
+        const narrative =
+          chg === null
+            ? "Data periode pembanding belum tersedia."
+            : trend === "UPWARD"
+              ? "Penjualan 7 hari terakhir meningkat dibanding 7 hari sebelumnya."
+              : trend === "DOWNWARD"
+                ? "Penjualan 7 hari terakhir menurun. Periksa traffic, conversion, dan stok."
+                : "Penjualan relatif stabil.";
+        $("trendNarrative").textContent = narrative + " Total sales 30 hari terakhir: " + fmt(last30) + ". Tanggal acuan: " + dateISO(end) + ".";
+
+        const hist = {};
+        rs.forEach((r) => {
+          const key = String(r.date).slice(0, 7);
+          hist[key] = (hist[key] || 0) + (Number(r.sales) || 0);
+        });
+        const monthKeys = Object.keys(hist)
+          .filter((k) => k <= dateISO(end).slice(0, 7))
+          .sort();
+        const lastKeys = monthKeys.slice(-6);
+        let slope = 0,
+          intercept = 0,
+          method = "Flat average";
+        if (lastKeys.length >= 3) {
+          const vals = lastKeys.map((k) => hist[k]);
+          const n = vals.length;
+          const xs = vals.map((_, i) => i);
+          const mx = xs.reduce((a, b) => a + b, 0) / n,
+            my = vals.reduce((a, b) => a + b, 0) / n;
+          const denom = xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+          slope = denom ? xs.reduce((a, x, i) => a + (x - mx) * (vals[i] - my), 0) / denom : 0;
+          intercept = my - slope * mx;
+          method = "Linear trend · last " + n + " months";
+        } else {
+          const vals = lastKeys.map((k) => hist[k]);
+          const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+          intercept = avg;
+          slope = 0;
+        }
+        const baseCount = lastKeys.length;
+        const projections = [];
+        const start = new Date(end.getFullYear(), end.getMonth() + 1, 1);
+        for (let i = 0; i < 12; i++) {
+          const d = new Date(start.getFullYear(), start.getMonth() + i, 1);
+          const val = Math.max(0, baseCount >= 3 ? intercept + slope * (baseCount - 1 + i + 1) : intercept);
+          projections.push({ month: d.toLocaleDateString("en-US", { month: "short", year: "numeric" }), sales: val });
+        }
+        const total = projections.reduce((a, p) => a + p.sales, 0),
+          avg = total / 12,
+          max = Math.max(1, ...projections.map((p) => p.sales));
+        $("forecastTotal").textContent = fmt(total);
+        $("forecastAverage").textContent = fmt(avg);
+        $("forecastBasis").textContent = method;
+        $("forecastBars").innerHTML = projections
+          .map((p) => `<div class="chartrow"><b>${p.month}</b><div class="bar"><span style="width:${Math.max(0, Math.min(100, (p.sales / max) * 100))}%"></span></div><span style="text-align:right">${fmt(p.sales)}</span></div>`)
+          .join("");
+        $("forecastBody").innerHTML = projections.map((p) => `<tr><td>${p.month}</td><td class="num">${fmt(p.sales)}</td><td>${method}</td></tr>`).join("");
+      }
+
+      function openEdit(id) {
+        const r = db.records.find((x) => x.id === id);
+        if (!r) return;
+        const map = {
+          editId: "id",
+          editDate: "date",
+          editBrand: "brand",
+          editStore: "store",
+          editTarget: "target",
+          editSales: "sales",
+          editTraffic: "traffic",
+          editTransactions: "transactions",
+          editUnits: "units",
+          editStockout: "stockout_skus",
+          editComplaints: "complaints",
+          editReadiness: "readiness",
+          editNotes: "notes",
+        };
+        Object.entries(map).forEach(([el, key]) => ($(el).value = r[key] ?? ""));
+        enforceStoreLocks();
+        $("editMessage").textContent = "";
+        $("editModal").classList.add("show");
+      }
+      function closeEdit() {
+        $("editModal").classList.remove("show");
+      }
+      $("cancelEdit").onclick = closeEdit;
+      $("editModal").addEventListener("click", (e) => {
+        if (e.target === $("editModal")) closeEdit();
+      });
+
+      $("saveEdit").onclick = async () => {
+        const id = $("editId").value;
+        const updated = {
+          id,
+          date: $("editDate").value,
+          brand: currentUser.role === "store_admin" ? currentUser.brand : $("editBrand").value.trim(),
+          store: currentUser.role === "store_admin" ? currentUser.store : $("editStore").value.trim(),
+          target: Number($("editTarget").value),
+          sales: Number($("editSales").value),
+          traffic: Number($("editTraffic").value || 0),
+          transactions: Number($("editTransactions").value || 0),
+          units: Number($("editUnits").value || 0),
+          stockout_skus: Number($("editStockout").value || 0),
+          complaints: Number($("editComplaints").value || 0),
+          readiness: Number($("editReadiness").value || 0),
+          notes: $("editNotes").value.trim(),
+        };
+        if (!updated.date || !updated.brand || !updated.store || !Number.isFinite(updated.target) || updated.target <= 0 || !Number.isFinite(updated.sales) || updated.sales < 0 || updated.readiness > 100) {
+          $("editMessage").textContent = "Periksa kembali data. Target harus > 0 dan readiness maksimal 100%.";
+          return;
+        }
+        try {
+          $("editMessage").textContent = "Menyimpan perubahan ke Google Sheets...";
+          const res = await apiPost({ action: "upsert_record", record: updated });
+          db = res.data;
+          closeEdit();
+          renderAll();
+        } catch (err) {
+          $("editMessage").textContent = "Gagal menyimpan: " + err.message;
+        }
+      };
+
+      function renderAll() {
+        renderMasters();
+        renderDashboard();
+        renderComparisons();
+        renderTrendAndForecast();
+      }
+
+      $("entryBrand")?.addEventListener("change", () => {
+        const list = db.stores.filter((s) => s.brand === $("entryBrand").value).map((s) => s.name);
+        populateSelect($("entryStore"), list);
+        enforceStoreLocks();
+      });
+
+      $("addBrand").onclick = async () => {
+        const b = $("newBrand").value.trim();
+        if (!b) return message("masterMessage", "Masukkan nama brand terlebih dahulu.", "error");
+        try {
+          message("masterMessage", "Menambahkan brand ke Google Sheets...", "success");
+          const res = await apiPost({ action: "add_master", brand: b, store: "" });
+          db = res.data;
+          $("newBrand").value = "";
+          renderAll();
+          message("masterMessage", `Brand "${b}" diproses.`);
+        } catch (err) {
+          message("masterMessage", err.message, "error");
+        }
+      };
+
+      $("addStore").onclick = async () => {
+        const b = $("newStoreBrand").value,
+          n = $("newStore").value.trim();
+        if (!b || !n) return message("masterMessage", "Pilih brand dan masukkan nama toko.", "error");
+        try {
+          message("masterMessage", "Menambahkan store ke Google Sheets...", "success");
+          const res = await apiPost({ action: "add_master", brand: b, store: n });
+          db = res.data;
+          $("newStore").value = "";
+          renderAll();
+          message("masterMessage", `Store "${n}" berhasil ditambahkan ke ${b}.`);
+        } catch (err) {
+          message("masterMessage", err.message, "error");
+        }
+      };
+
+      if ($("saveRecord"))
+        $("saveRecord").onclick = async () => {
+          if (!currentUser) return message("entryMessage", "Silakan login terlebih dahulu.", "error");
+          const date = $("entryDate").value;
+          const brand = currentUser.role === "store_admin" ? currentUser.brand : $("entryBrand").value;
+          const store = currentUser.role === "store_admin" ? currentUser.store : $("entryStore").value;
+          const target = num("entryTarget"),
+            sales = num("entrySales"),
+            traffic = num("entryTraffic"),
+            transactions = num("entryTrx"),
+            units = num("entryUnits"),
+            readiness = num("entryReadiness");
+          if (!date || !brand || !store || $("entryTarget").value === "" || $("entrySales").value === "") return message("entryMessage", "Tanggal, brand, store, target, dan actual sales wajib diisi.", "error");
+          const vals = [target, sales, traffic, transactions, units, num("entryStockout"), num("entryComplaints"), readiness];
+          if (vals.some((v) => !Number.isFinite(v) || v < 0) || target <= 0 || readiness > 100) return message("entryMessage", "Periksa kembali angka. Target harus > 0, readiness maksimal 100%.", "error");
+          if (traffic > 0 && transactions > traffic) return message("entryMessage", "Transactions tidak boleh melebihi traffic.", "error");
+
+          const record = { id: "", date, brand, store, target, sales, traffic, transactions, units, stockout_skus: num("entryStockout"), complaints: num("entryComplaints"), readiness, notes: $("entryNotes").value.trim() };
+          try {
+            message("entryMessage", "Menyimpan daily sales ke Google Sheets...", "success");
+            const res = await apiPost({ action: "upsert_record", record });
+            db = res.data;
+            renderAll();
+            message("entryMessage", "Daily sales record berhasil disimpan ke Google Sheets & tersinkron ke semua user.");
+            $("entrySales").value = "";
+            $("entryNotes").value = "";
+          } catch (err) {
+            message("entryMessage", err.message, "error");
+          }
+        };
+
+      if ($("clearEntry"))
+        $("clearEntry").onclick = () =>
+          ["entryTarget", "entrySales", "entryTraffic", "entryTrx", "entryUnits", "entryStockout", "entryComplaints", "entryReadiness", "entryNotes"].forEach((id, i) => ($(id).value = i === 7 ? "100" : i >= 2 && i <= 6 ? "0" : ""));
+      ["filterBrand", "filterStore", "fromDate", "toDate"].forEach((id) =>
+        $(id).addEventListener("change", () => {
+          renderDashboard();
+          renderComparisons();
+          renderTrendAndForecast();
+        }),
+      );
+      $("resetFilters").onclick = () => {
+        ["fromDate", "toDate"].forEach((id) => ($(id).value = ""));
+        if (!currentUser || currentUser.role === "super_admin") {
+          $("filterBrand").value = "";
+          $("filterStore").value = "";
+        }
+        renderDashboard();
+        renderComparisons();
+        renderTrendAndForecast();
+        renderSalesPerformance();
+      };
+
+      document.querySelectorAll(".tab").forEach(
+        (btn) =>
+          (btn.onclick = () => {
+            document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === btn));
+            ["entry", "master", "records", "analysis", "data", "perf"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== btn.dataset.tab));
+            if (btn.dataset.tab === "perf") renderSalesPerformance();
+            if (btn.dataset.tab === "master") renderMasters();
+            if (btn.dataset.tab === "records" || btn.dataset.tab === "analysis") renderDashboard();
+            if (btn.dataset.tab === "analysis") {
+              renderComparisons();
+              renderTrendAndForecast();
+            }
+          }),
+      );
+
+      function csvCell(v) {
+        const s = String(v ?? "");
+        return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      }
+      const headers = ["date", "brand", "store", "target", "sales", "traffic", "transactions", "units", "stockout_skus", "complaints", "readiness", "notes"];
+      function download(name, content, type = "text/csv;charset=utf-8") {
+        const blob = new Blob(["\ufeff", content], { type }),
+          url = URL.createObjectURL(blob),
+          a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+      function exportRecords(rs, name) {
+        download(name, [headers.join(","), ...rs.map((r) => headers.map((h) => csvCell(r[h])).join(","))].join("\r\n"));
+      }
+      $("downloadTemplate").onclick = () =>
+        exportRecords(
+          [
+            {
+              date: "2026-12-17",
+              brand: currentUser?.brand !== "ALL" ? currentUser.brand : "Heylocal",
+              store: currentUser?.store !== "ALL" ? currentUser.store : "Heylocal Bintaro Xchange",
+              target: 100000000,
+              sales: 85000000,
+              traffic: 500,
+              transactions: 100,
+              units: 200,
+              stockout_skus: 2,
+              complaints: 0,
+              readiness: 100,
+              notes: "Example row",
+            },
+          ],
+          "WMI_Daily_Sales_CSV_Template.csv",
+        );
+      $("exportCsv").onclick = () => exportRecords(filteredRecords(), "WMI_Daily_Sales_Filtered.csv");
+      $("exportAll").onclick = () => exportRecords(db.records, "WMI_Daily_Sales_All_Records.csv");
+      $("backupJson").onclick = () => download("WMI_Daily_Sales_Backup.json", JSON.stringify(db, null, 2), "application/json");
+
+      function parseCSV(text) {
+        const rows = [];
+        let row = [],
+          field = "",
+          quoted = false;
+        for (let i = 0; i < text.length; i++) {
+          const c = text[i],
+            n = text[i + 1];
+          if (quoted) {
+            if (c === '"' && n === '"') {
+              field += '"';
+              i++;
+            } else if (c === '"') quoted = false;
+            else field += c;
+          } else if (c === '"') quoted = true;
+          else if (c === ",") {
+            row.push(field);
+            field = "";
+          } else if (c === "\n") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+          } else if (c !== "\r") field += c;
+        }
+        if (field.length || row.length) {
+          row.push(field);
+          rows.push(row);
+        }
+        return rows;
+      }
+
+      $("importCsv").onclick = async () => {
+        const file = $("csvFile").files[0];
+        if (!file) return message("importMessage", "Pilih file CSV terlebih dahulu.", "error");
+        const mode = $("importMode").value;
+        try {
+          const rows = parseCSV(await file.text());
+          const hs = rows.shift().map((x) => x.trim().toLowerCase());
+          const idx = (h) => hs.indexOf(h);
+          const required = ["date", "brand", "store", "target", "sales"];
+          if (required.some((h) => idx(h) < 0)) throw Error("Header wajib: " + required.join(", "));
+          const imported = [];
+          let invalid = 0;
+          for (const row of rows) {
+            if (!row.length || !row.some(Boolean)) continue;
+            const get = (h) => (idx(h) >= 0 ? row[idx(h)] || "" : "");
+            const rec = {
+              date: get("date").trim(),
+              brand: get("brand").trim(),
+              store: get("store").trim(),
+              target: Number(get("target")),
+              sales: Number(get("sales")),
+              traffic: Number(get("traffic") || 0),
+              transactions: Number(get("transactions") || 0),
+              units: Number(get("units") || 0),
+              stockout_skus: Number(get("stockout_skus") || 0),
+              complaints: Number(get("complaints") || 0),
+              readiness: Number(get("readiness") || 100),
+              notes: get("notes"),
+            };
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(rec.date) || !rec.brand || !rec.store || !Number.isFinite(rec.target) || rec.target <= 0 || !Number.isFinite(rec.sales) || rec.sales < 0) {
+              invalid++;
+              continue;
+            }
+            imported.push(rec);
+          }
+          message("importMessage", `Mengunggah ${imported.length} baris ke Google Sheets...`, "success");
+          const res = await apiPost({ action: "bulk_upsert", mode, records: imported });
+          db = res.data;
+          renderAll();
+          message("importMessage", `Import selesai: ${res.summary || imported.length + " baris diproses"}, ${invalid} baris tidak valid dilewati.`);
+        } catch (e) {
+          message("importMessage", "Import gagal: " + e.message, "error");
+        }
+      };
+
+      if ($("entryDate")) $("entryDate").value = new Date().toISOString().slice(0, 10);
+      (async function init() {
+        applyRolePermissions();
+        const sess = getSession();
+        if (sess && sess.username && sess.password) {
+          try {
+            await handleLogin(sess.username, sess.password);
+          } catch (e) {
+            clearSession();
+            applyRolePermissions();
+          }
+        }
+      })();
+
+      let lsSortMode = "value"; // default: urutkan berdasarkan value/amount
+
+      function calcLsPreview() {
+        const up = Number($("lsUnitPrice").value || 0);
+        const qty = Number($("lsQty").value || 0);
+        $("lsTotalPreview").value = fmt(up * qty);
+      }
+      ["lsUnitPrice", "lsQty"].forEach((id) => $(id)?.addEventListener("input", calcLsPreview));
+
+      function syncLsBrandStore() {
+        if (!$("lsBrand")) return;
+        populateSelect($("lsBrand"), db.brands);
+        const selectedBrand = $("lsBrand").value || db.brands[0] || "";
+        if (selectedBrand) $("lsBrand").value = selectedBrand;
+        const storesForBrand = db.stores.filter((s) => s.brand === $("lsBrand").value || !$("lsBrand").value).map((s) => s.name);
+        populateSelect($("lsStore"), storesForBrand);
+
+        const isStoreAdmin = currentUser && currentUser.role === "store_admin";
+        $("lsBrand").disabled = isStoreAdmin;
+        $("lsStore").disabled = isStoreAdmin;
+        if ($("lsCsvSection")) $("lsCsvSection").classList.toggle("hidden", isStoreAdmin);
+        if (isStoreAdmin) {
+          if (currentUser.brand) $("lsBrand").value = currentUser.brand;
+          if (currentUser.store) $("lsStore").value = currentUser.store;
+        }
+      }
+
+      $("lsBrand")?.addEventListener("change", () => {
+        const list = db.stores.filter((s) => s.brand === $("lsBrand").value).map((s) => s.name);
+        populateSelect($("lsStore"), list);
+      });
+
+      function formatWIB(val) {
+        const s = String(val || "")
+          .replace(/^'/, "")
+          .trim();
+        if (!s || s === "-") return "-";
+        if (/^\d{1,2}:\d{2}/.test(s)) {
+          return s.slice(0, 5) + " WIB";
+        }
+        if (s.includes("T")) {
+          const d = new Date(s);
+          if (!isNaN(d.getTime())) {
+            return (
+              d
+                .toLocaleTimeString("id-ID", {
+                  timeZone: "Asia/Jakarta",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  hour12: false,
+                })
+                .replace(".", ":") + " WIB"
+            );
+          }
+        }
+        return s;
+      }
+
+      function renderLostSales() {
+        if (!$("topLostSalesBody")) return;
+        const b = $("filterBrand").value,
+          s = $("filterStore").value,
+          from = $("fromDate").value,
+          to = $("toDate").value;
+        const list = (db.lost_sales || []).filter((r) => (!b || r.brand === b) && (!s || r.store === s) && (!from || r.date >= from) && (!to || r.date <= to));
+
+        // Agregasi dipecah per Tanggal + Waktu + Brand + Store + Product + Category + Size + Unit Price
+        const grouped = {};
+        list.forEach((r) => {
+          const up = Number(r.unit_price) || 0;
+          const key = `${r.date || "-"}|||${r.time || "-"}|||${r.brand}|||${r.store}|||${String(r.product).trim()}|||${r.category || "-"}|||${r.size || "-"}|||${up}`;
+          if (!grouped[key]) {
+            grouped[key] = {
+              ids: [],
+              date: r.date || "-",
+              time: r.time || "-",
+              brand: r.brand,
+              store: r.store,
+              product: r.product,
+              category: r.category || "-",
+              size: r.size || "-",
+              unit_price: up,
+              qty: 0,
+              total_lost_sales: 0,
+            };
+          }
+          if (r.id) grouped[key].ids.push(String(r.id));
+          grouped[key].qty += Number(r.qty) || 0;
+          grouped[key].total_lost_sales += Number(r.total_lost_sales) || Number(r.qty || 0) * up;
+        });
+
+        const sorted = Object.values(grouped).sort((a, b) => (lsSortMode === "qty" ? b.qty - a.qty : b.total_lost_sales - a.total_lost_sales));
+
+        const isSuperAdmin = currentUser && String(currentUser.role).trim().toLowerCase() === "super_admin";
+
+        $("topLostSalesBody").innerHTML = sorted
+          .map(
+            (r, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${escapeHtml(r.date)}</td>
+            <td>${escapeHtml(formatWIB(r.time))}</td>
+            <td>${escapeHtml(r.brand)}</td>
+            <td>${escapeHtml(r.store)}</td>
+            <td><b>${escapeHtml(r.product)}</b></td>
+            <td>${escapeHtml(r.category)}</td>
+            <td>${escapeHtml(r.size)}</td>
+            <td class="num">${fmt(r.unit_price)}</td>
+            <td class="num">${int(r.qty)}</td>
+            <td class="num"><b>${fmt(r.total_lost_sales)}</b></td>
+            <td>${isSuperAdmin ? `<button class="small danger" data-del-ls="${escapeHtml(r.ids.join(","))}">Delete</button>` : `<span class="badge">No Edit/Delete</span>`}</td>
+          </tr>
+        `,
+          )
+          .join("");
+        $("topLostSalesEmpty").classList.toggle("hidden", sorted.length > 0);
+
+        // Event klik tombol Delete (khusus Super Admin)
+        document.querySelectorAll("[data-del-ls]").forEach((btn) =>
+          btn.addEventListener("click", async () => {
+            const ids = btn.dataset.delLs.split(",").filter(Boolean);
+            if (!ids.length) return;
+            if (!confirm(`Hapus ${ids.length} data lost sales ini dari Google Sheets?`)) return;
+            try {
+              for (const id of ids) {
+                const res = await apiPost({ action: "delete_lost_sales", id });
+                db = res.data;
+              }
+              renderAll();
+            } catch (err) {
+              alert("Gagal menghapus lost sales: " + err.message);
+            }
+          }),
+        );
+      }
+
+      $("sortLsQty")?.addEventListener("click", () => {
+        lsSortMode = "qty";
+        renderLostSales();
+      });
+      $("sortLsValue")?.addEventListener("click", () => {
+        lsSortMode = "value";
+        renderLostSales();
+      });
+
+      $("saveLostSales")?.addEventListener("click", async () => {
+        if (!currentUser) return message("lsMessage", "Silakan login terlebih dahulu.", "error");
+        const item = {
+          date: $("lsDate").value,
+          time: $("lsTime").value,
+          brand: currentUser.role === "store_admin" ? currentUser.brand : $("lsBrand").value,
+          store: currentUser.role === "store_admin" ? currentUser.store : $("lsStore").value,
+          product: $("lsProduct").value.trim(),
+          category: $("lsCategory").value.trim(),
+          size: $("lsSize").value.trim(),
+          unit_price: Number($("lsUnitPrice").value || 0),
+          qty: Number($("lsQty").value || 0),
+        };
+        if (!item.date || !item.product || item.qty <= 0) {
+          return message("lsMessage", "Tanggal, produk/permintaan, dan qty (> 0) wajib diisi.", "error");
+        }
+        try {
+          message("lsMessage", "Menyimpan data lost sales ke Google Sheets...", "success");
+          const res = await apiPost({ action: "add_lost_sales", item });
+          db = res.data;
+          renderAll();
+          $("lsProduct").value = "";
+          $("lsCategory").value = "";
+          $("lsSize").value = "";
+          $("lsUnitPrice").value = "";
+          $("lsQty").value = "1";
+          calcLsPreview();
+          message("lsMessage", "Data lost sales berhasil disimpan.");
+        } catch (err) {
+          message("lsMessage", err.message, "error");
+        }
+      });
+
+      $("clearLostSales")?.addEventListener("click", () => {
+        ["lsProduct", "lsCategory", "lsSize", "lsUnitPrice"].forEach((id) => ($(id).value = ""));
+        $("lsQty").value = "1";
+        calcLsPreview();
+      });
+
+      $("downloadLsTemplate")?.addEventListener("click", () => {
+        const b = $("filterBrand").value,
+          s = $("filterStore").value,
+          from = $("fromDate").value,
+          to = $("toDate").value;
+
+        const list = (db.lost_sales || []).filter((r) => (!b || r.brand === b) && (!s || r.store === s) && (!from || r.date >= from) && (!to || r.date <= to));
+
+        if (!list.length) {
+          alert("Belum ada data lost sales pada filter ini. Yang diunduh adalah file template contoh.");
+          const sample = "sep=;\r\ndate;time;brand;store;product;category;size;unit_price;qty;total_lost_sales\r\n2026-12-18;11:00;Brodo;Brodo Bekasi;Baju biru;Top;M;150000;2;300000";
+          download("Template_Lost_Sales.csv", sample);
+          return;
+        }
+
+        const lsHeaders = ["date", "time", "brand", "store", "product", "category", "size", "unit_price", "qty", "total_lost_sales", "updated_by"];
+        const csvContent =
+          "sep=;\r\n" +
+          [
+            lsHeaders.join(";"),
+            ...list.map((r) =>
+              lsHeaders
+                .map((h) => {
+                  const val = h === "unit_price" || h === "total_lost_sales" ? Math.round(Number(r[h]) || 0) : r[h];
+                  return csvCellExcel(val);
+                })
+                .join(";"),
+            ),
+          ].join("\r\n");
+
+        const today = new Date().toISOString().slice(0, 10);
+        download(`Data_Lost_Sales_${today}.csv`, csvContent);
+      });
+
+      $("importLsCsv")?.addEventListener("click", async () => {
+        const file = $("lsCsvFile").files[0];
+        if (!file) return message("lsImportMsg", "Pilih file CSV terlebih dahulu.", "error");
+        try {
+          const rawText = (await file.text()).replace(/^\uFEFF/, "");
+          const delimiter = rawText.split(/\r?\n/)[0].includes(";") ? ";" : ",";
+          const rows = parseCSV(rawText.replace(new RegExp(delimiter, "g"), ","));
+          const hs = rows.shift().map((x) => x.trim().toLowerCase());
+          const idx = (h) => hs.indexOf(h);
+          const items = rows
+            .filter((r) => r.length && r.some(Boolean))
+            .map((r) => ({
+              date: (r[idx("date")] || "").trim(),
+              time: (r[idx("time")] || "").trim(),
+              brand: (r[idx("brand")] || "").trim(),
+              store: (r[idx("store")] || "").trim(),
+              product: (r[idx("product")] || "").trim(),
+              category: (r[idx("category")] || "").trim(),
+              size: (r[idx("size")] || "").trim(),
+              unit_price: Number(r[idx("unit_price")] || 0),
+              qty: Number(r[idx("qty")] || 0),
+            }));
+          message("lsImportMsg", `Mengunggah ${items.length} baris lost sales...`, "success");
+          const res = await apiPost({ action: "bulk_add_lost_sales", items });
+          db = res.data;
+          renderAll();
+          message("lsImportMsg", `Selesai: ${res.summary}`);
+        } catch (err) {
+          message("lsImportMsg", "Import gagal: " + err.message, "error");
+        }
+      });
+
+      // Panggil otomatis setiap renderAll() & filter berubah
+      if ($("lsDate")) $("lsDate").value = new Date().toISOString().slice(0, 10);
+      if ($("lsTime")) {
+        $("lsTime").value = new Date()
+          .toLocaleTimeString("id-ID", {
+            timeZone: "Asia/Jakarta",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          })
+          .replace(".", ":");
+      }
+      const origRenderAll = renderAll;
+      renderAll = function () {
+        origRenderAll();
+        syncLsBrandStore();
+        renderLostSales();
+      };
+      ["filterBrand", "filterStore", "fromDate", "toDate"].forEach((id) => $(id).addEventListener("change", renderLostSales));
+
+      let spProductSort = "value";
+      let spCatSort = "AZ";
+      let spProdPage = 1;
+      let spDetailPage = 1;
+      const SP_PAGE_SIZE = 10;
+
+      let spCachedProducts = [];
+      let spCachedDetails = [];
+
+      function renderSpProductTable() {
+        const total = spCachedProducts.length;
+        const totalPages = Math.max(1, Math.ceil(total / SP_PAGE_SIZE));
+        if (spProdPage > totalPages) spProdPage = totalPages;
+        if (spProdPage < 1) spProdPage = 1;
+
+        const start = (spProdPage - 1) * SP_PAGE_SIZE;
+        const pageItems = spCachedProducts.slice(start, start + SP_PAGE_SIZE);
+
+        $("spTopProductBody").innerHTML = pageItems
+          .map(
+            (p, i) => `
+          <tr>
+            <td>${start + i + 1}</td>
+            <td>${escapeHtml(p.brand)}</td>
+            <td>${escapeHtml(p.store)}</td>
+            <td>${escapeHtml(p.sku)}</td>
+            <td><b>${escapeHtml(p.product)}</b></td>
+            <td>${escapeHtml(p.category)}</td>
+            <td class="num">${int(p.qty)}</td>
+            <td class="num"><b>${fmt(p.revenue)}</b></td>
+          </tr>
+        `,
+          )
+          .join("");
+
+        $("spProductEmpty")?.classList.toggle("hidden", total > 0);
+        $("spProductPager")?.classList.toggle("hidden", total === 0);
+        if ($("spProductPageInfo")) {
+          $("spProductPageInfo").textContent = total ? `Halaman ${spProdPage} dari ${totalPages} · Menampilkan ${start + 1}–${Math.min(start + SP_PAGE_SIZE, total)} dari ${total} produk` : "";
+        }
+        if ($("spProdPrev")) $("spProdPrev").disabled = spProdPage <= 1;
+        if ($("spProdNext")) $("spProdNext").disabled = spProdPage >= totalPages;
+      }
+
+      function renderSpDetailTable() {
+        if (!$("spDetailBody")) return;
+        const total = spCachedDetails.length;
+        const totalPages = Math.max(1, Math.ceil(total / SP_PAGE_SIZE));
+        if (spDetailPage > totalPages) spDetailPage = totalPages;
+        if (spDetailPage < 1) spDetailPage = 1;
+
+        const start = (spDetailPage - 1) * SP_PAGE_SIZE;
+        const pageItems = spCachedDetails.slice(start, start + SP_PAGE_SIZE);
+
+        $("spDetailBody").innerHTML = pageItems
+          .map(
+            (r) => `
+          <tr>
+            <td>${escapeHtml(String(r.date || "").slice(0, 10))}</td>
+            <td>${escapeHtml(r.brand || "-")}</td>
+            <td>${escapeHtml(r.store || "-")}</td>
+            <td>${escapeHtml(r.no_trx || "-")}</td>
+            <td>${escapeHtml(r.sku || "-")}</td>
+            <td><b>${escapeHtml(r.product || "-")}</b></td>
+            <td>${escapeHtml(r.size || "-")}</td>
+            <td>${escapeHtml(r.category || "-")}</td>
+            <td class="num">${int(r.qty)}</td>
+            <td class="num">${fmt(r.unit_price)}</td>
+            <td class="num">${fmt(r.gross_sales)}</td>
+            <td class="num">${fmt(r.discount)}</td>
+            <td class="num"><b>${fmt(r.net_sales)}</b></td>
+            <td>${escapeHtml(r.sales_name || "-")}</td>
+            <td>${escapeHtml(r.payment_method || "-")}</td>
+            <td>${escapeHtml(r.customer || "-")}</td>
+            <td>${escapeHtml(r.status || "-")}</td>
+          </tr>
+        `,
+          )
+          .join("");
+
+        $("spDetailEmpty")?.classList.toggle("hidden", total > 0);
+        $("spDetailPager")?.classList.toggle("hidden", total === 0);
+        if ($("spDetailPageInfo")) {
+          $("spDetailPageInfo").textContent = total ? `Halaman ${spDetailPage} dari ${totalPages} · Menampilkan ${start + 1}–${Math.min(start + SP_PAGE_SIZE, total)} dari ${int(total)} transaksi` : "";
+        }
+        if ($("spDetailPrev")) $("spDetailPrev").disabled = spDetailPage <= 1;
+        if ($("spDetailNext")) $("spDetailNext").disabled = spDetailPage >= totalPages;
+      }
+
+      $("spProdPrev")?.addEventListener("click", () => {
+        spProdPage--;
+        renderSpProductTable();
+      });
+      $("spProdNext")?.addEventListener("click", () => {
+        spProdPage++;
+        renderSpProductTable();
+      });
+      $("spDetailPrev")?.addEventListener("click", () => {
+        spDetailPage--;
+        renderSpDetailTable();
+      });
+      $("spDetailNext")?.addEventListener("click", () => {
+        spDetailPage++;
+        renderSpDetailTable();
+      });
+
+      // Helper khusus CSV ramah Excel Indonesia (pemisah titik koma ";")
+      function csvCellExcel(v) {
+        const s = String(v ?? "");
+        return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      }
+
+      // Download CSV Top 100 Product
+      $("downloadSpTop100")?.addEventListener("click", () => {
+        if (!spCachedProducts.length) {
+          alert("Belum ada data Top 100 Product untuk diunduh pada filter ini.");
+          return;
+        }
+        const cols = ["Rank", "Brand", "Store", "SKU", "Nama Produk", "Kategori", "Total Qty", "Total Revenue (Net Sales)"];
+        const rows = spCachedProducts.map((p, i) => [i + 1, p.brand, p.store, p.sku, p.product, p.category, p.qty, Math.round(p.revenue || 0)].map(csvCellExcel).join(";"));
+        const csv = "sep=;\r\n" + [cols.join(";"), ...rows].join("\r\n");
+        const today = new Date().toISOString().slice(0, 10);
+        download(`Top_100_Products_${today}.csv`, csv);
+      });
+
+      // Download CSV Detail Sales Performance (17 kolom lengkap)
+      $("downloadSpDetail")?.addEventListener("click", () => {
+        if (!spCachedDetails.length) {
+          alert("Belum ada data Detail Sales Performance untuk diunduh pada filter ini.");
+          return;
+        }
+        const cols = [
+          "Tanggal",
+          "Brand Toko",
+          "Nama Toko",
+          "No. Trx",
+          "SKU",
+          "Nama Produk",
+          "Size",
+          "Kategori",
+          "Qty",
+          "Harga Satuan",
+          "Gross Sales",
+          "Diskon (Rp)",
+          "Net Sales",
+          "Nama Sales",
+          "Metode Bayar",
+          "Nama Customer",
+          "Status / Retur",
+        ];
+        const rows = spCachedDetails.map((r) =>
+          [
+            String(r.date || "").slice(0, 10),
+            r.brand,
+            r.store,
+            r.no_trx,
+            r.sku,
+            r.product,
+            r.size,
+            r.category,
+            r.qty,
+            Math.round(r.unit_price || 0),
+            Math.round(r.gross_sales || 0),
+            Math.round(r.discount || 0),
+            Math.round(r.net_sales || 0),
+            r.sales_name,
+            r.payment_method,
+            r.customer,
+            r.status,
+          ]
+            .map(csvCellExcel)
+            .join(";"),
+        );
+        const csv = "sep=;\r\n" + [cols.join(";"), ...rows].join("\r\n");
+        const today = new Date().toISOString().slice(0, 10);
+        download(`Detail_Sales_Performance_${today}.csv`, csv);
+      });
+
+      $("spSortQty")?.addEventListener("click", () => {
+        spProductSort = "qty";
+        spProdPage = 1;
+        renderSalesPerformance();
+      });
+      $("spSortVal")?.addEventListener("click", () => {
+        spProductSort = "value";
+        spProdPage = 1;
+        renderSalesPerformance();
+      });
+      $("catSortAZ")?.addEventListener("click", () => {
+        spCatSort = "AZ";
+        renderSalesPerformance();
+      });
+      $("catSortZA")?.addEventListener("click", () => {
+        spCatSort = "ZA";
+        renderSalesPerformance();
+      });
+
+      function renderSalesPerformance() {
+        if (!$("spTopProductBody")) return;
+        const isSuperAdmin = currentUser && String(currentUser.role).trim().toLowerCase() === "super_admin";
+        $("spAdminPanel")?.classList.toggle("hidden", !isSuperAdmin);
+
+        const b = $("filterBrand").value;
+        const s = $("filterStore").value;
+        const fromD = $("fromDate").value;
+        const toD = $("toDate").value;
+        const norm = (v) =>
+          String(v || "")
+            .trim()
+            .toLowerCase();
+
+        const rows = (db.sales_performance || []).filter((r) => {
+          const rDate = String(r.date || "").slice(0, 10);
+          const matchBrand = !b || norm(r.brand).includes(norm(b)) || norm(b).includes(norm(r.brand));
+          const matchStore = !s || norm(r.store).includes(norm(s)) || norm(s).includes(norm(r.store));
+          const matchFrom = !fromD || (rDate && rDate >= fromD);
+          const matchTo = !toD || (rDate && rDate <= toD);
+          return matchBrand && matchStore && matchFrom && matchTo;
+        });
+
+        const excludedKeywords = [
+          "shopping bag",
+          "paper bag",
+          "paperbag",
+          "goodie bag",
+          "plastic bag",
+          "plastik",
+          "voucher",
+          "gift card",
+          "e-voucher",
+          "discount",
+          "diskon",
+          "promo",
+          "rebate",
+          "cashback",
+          "delivery",
+          "ongkir",
+          "ongkos kirim",
+          "shipping",
+          "kurir",
+          "packaging",
+          "box",
+          "kotak",
+          "kantong",
+          "biaya",
+          "fee",
+          "charge",
+          "service",
+        ];
+
+        function isExcludedProduct(productName, categoryName) {
+          const text = `${productName || ""} ${categoryName || ""}`.toLowerCase();
+          return excludedKeywords.some((kw) => text.includes(kw));
+        }
+
+        const prodMap = {};
+        const catMap = {};
+
+        rows.forEach((r) => {
+          // 2. Pie Chart Top Category & Top 100 Product tetap bersih dari produk non-pakai
+          if (isExcludedProduct(r.product, r.category)) return;
+
+          const cKey = r.category || "Tanpa Kategori";
+          if (!catMap[cKey]) catMap[cKey] = { category: cKey, qty: 0, revenue: 0 };
+          catMap[cKey].qty += Number(r.qty) || 0;
+          catMap[cKey].revenue += Number(r.net_sales) || 0;
+
+          // Hitung Top 100 Product — dipisah per Brand + Store + SKU + Nama Produk
+          const pKey = `${r.brand || "-"}|||${r.store || "-"}|||${r.sku || "-"}|||${r.product || "-"}`;
+          if (!prodMap[pKey]) {
+            prodMap[pKey] = {
+              brand: r.brand || "-",
+              store: r.store || "-",
+              sku: r.sku || "-",
+              product: r.product || "-",
+              category: r.category || "-",
+              qty: 0,
+              revenue: 0,
+            };
+          }
+          prodMap[pKey].qty += Number(r.qty) || 0;
+          prodMap[pKey].revenue += Number(r.net_sales) || 0;
+        });
+
+        // 1. Pie Chart Top Category (SVG murni)
+        const catArray = Object.values(catMap).sort((a, b) => (spProductSort === "qty" ? b.qty - a.qty : b.revenue - a.revenue));
+        const totalCatMetric = catArray.reduce((acc, c) => acc + (spProductSort === "qty" ? c.qty : c.revenue), 0);
+        const palette = ["#221fa6", "#f9951f", "#16865b", "#c33d48", "#6f42c1", "#0d9488", "#d97706", "#3b82f6", "#e11d48", "#64748b"];
+
+        if (!catArray.length || totalCatMetric <= 0) {
+          $("spChartContainer").innerHTML = '<div class="empty">Belum ada data grafik.</div>';
+        } else {
+          const chartData = catArray.slice(0, 9);
+          if (catArray.length > 9) {
+            const others = catArray.slice(9).reduce((acc, c) => ({ qty: acc.qty + c.qty, revenue: acc.revenue + c.revenue }), { qty: 0, revenue: 0 });
+            chartData.push({ category: "Lainnya", qty: others.qty, revenue: others.revenue });
+          }
+
+          let cumulative = 0;
+          const slices = chartData.map((c, idx) => {
+            const val = spProductSort === "qty" ? c.qty : c.revenue;
+            const pct = val / totalCatMetric;
+            const startAngle = cumulative * 2 * Math.PI;
+            cumulative += pct;
+            const endAngle = cumulative * 2 * Math.PI;
+            const color = palette[idx % palette.length];
+
+            const x1 = 110 + 100 * Math.cos(startAngle - Math.PI / 2);
+            const y1 = 110 + 100 * Math.sin(startAngle - Math.PI / 2);
+            const x2 = 110 + 100 * Math.cos(endAngle - Math.PI / 2);
+            const y2 = 110 + 100 * Math.sin(endAngle - Math.PI / 2);
+            const largeArc = pct > 0.5 ? 1 : 0;
+
+            const path =
+              pct >= 0.9999
+                ? `<circle cx="110" cy="110" r="100" fill="${color}" />`
+                : `<path d="M110,110 L${x1.toFixed(2)},${y1.toFixed(2)} A100,100 0 ${largeArc},1 ${x2.toFixed(2)},${y2.toFixed(2)} Z" fill="${color}" stroke="#fff" stroke-width="1.5" />`;
+            return { ...c, val, pct: (pct * 100).toFixed(1), color, path };
+          });
+
+          const svg = `<svg viewBox="0 0 220 220" width="220" height="220" style="flex-shrink:0">${slices.map((s) => s.path).join("")}</svg>`;
+          const legend =
+            `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 16px;flex:1;min-width:220px">` +
+            slices
+              .map(
+                (s) => `
+              <div style="display:flex;align-items:center;gap:8px;font-size:12px">
+                <span style="width:12px;height:12px;border-radius:3px;background:${s.color};flex-shrink:0"></span>
+                <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                  <b>${escapeHtml(s.category)}</b> · ${s.pct}%
+                  <div style="color:var(--muted);font-size:11px">${spProductSort === "qty" ? int(s.val) + " pcs" : fmt(s.val)}</div>
+                </div>
+              </div>
+            `,
+              )
+              .join("") +
+            `</div>`;
+          $("spChartContainer").innerHTML = svg + legend;
+        }
+
+        // 2. Top 100 Product (disimpan ke cache untuk pagination 10 data)
+        spCachedProducts = Object.values(prodMap)
+          .sort((a, b) => (spProductSort === "qty" ? b.qty - a.qty : b.revenue - a.revenue))
+          .slice(0, 100);
+        spProdPage = 1;
+        renderSpProductTable();
+
+        // 3. Detail Sales Performance (FULL langsung dari sheet "Sales Performance")
+        const rawDetail = (db.sales_performance_detail || []).filter((r) => {
+          const rDate = String(r.date || "").slice(0, 10);
+          const matchBrand = !b || norm(r.brand).includes(norm(b)) || norm(b).includes(norm(r.brand));
+          const matchStore = !s || norm(r.store).includes(norm(s)) || norm(s).includes(norm(r.store));
+          const matchFrom = !fromD || (rDate && rDate >= fromD);
+          const matchTo = !toD || (rDate && rDate <= toD);
+          return matchBrand && matchStore && matchFrom && matchTo;
+        });
+
+        spCachedDetails = rawDetail.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+        spDetailPage = 1;
+        renderSpDetailTable();
+      }
+
+      $("importSpCsv")?.addEventListener("click", async () => {
+        const file = $("spCsvFile")?.files?.[0];
+        if (!file) return message("spImportStatus", "Pilih file CSV terlebih dahulu.", "error");
+        try {
+          const rawText = (await file.text()).replace(/^\uFEFF/, "");
+          const delimiter = rawText.split(/\r?\n/)[0].includes(";") ? ";" : ",";
+          const rows = parseCSV(rawText.replace(new RegExp(delimiter, "g"), ","));
+          const hs = rows.shift().map((x) => x.trim());
+          const items = rows
+            .filter((r) => r.length && r.some(Boolean))
+            .map((r) => {
+              const obj = {};
+              hs.forEach((h, i) => (obj[h] = (r[i] || "").trim()));
+              return obj;
+            });
+          message("spImportStatus", `Mengunggah ${items.length} baris Sales Performance...`, "success");
+          const res = await apiPost({ action: "bulk_add_sales_performance", items });
+          db = res.data;
+          renderSalesPerformance();
+          message("spImportStatus", `Selesai: ${res.summary}`);
+        } catch (err) {
+          message("spImportStatus", "Gagal import: " + err.message, "error");
+        }
+      });
+
+      ["filterBrand", "filterStore", "fromDate", "toDate"].forEach((id) => $(id).addEventListener("change", renderSalesPerformance));
+    </script>
+  </body>
+</html>
